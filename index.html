@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestor de Aniversariantes</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        body { font-family: sans-serif; max-width: 600px; margin: 20px auto; line-height: 1.6; }
+        .input-group { display: flex; gap: 10px; margin-bottom: 20px; }
+        input { padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+        button { padding: 8px 15px; cursor: pointer; background: #28a745; color: white; border: none; border-radius: 4px; }
+        .list-container { margin-top: 20px; border-top: 2px solid #eee; }
+        .mes-header { background: #f4f4f4; padding: 5px 10px; margin-top: 15px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <h2>Acompanhamento de Aniversariantes</h2>
+    
+    <div class="input-group">
+        <input type="text" id="nome" placeholder="Nome Completo">
+        <input type="date" id="data">
+        <button onclick="adicionarPessoa()">Adicionar</button>
+    </div>
+
+    <div id="listaVisual" class="list-container"></div>
+    
+    <button id="btnPdf" style="margin-top: 20px; background: #007bff; display: none;" onclick="gerarPDF()">Gerar PDF para Imprimir</button>
+
+    <script>
+        let pessoas = [];
+        const meses = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+
+        function adicionarPessoa() {
+            const nome = document.getElementById('nome').value;
+            const dataInput = document.getElementById('data').value;
+
+            if (!nome || !dataInput) return alert("Preencha todos os campos!");
+
+            // Criamos um objeto com dia e mês separados para facilitar a ordenação
+            const dataObjeto = new Date(dataInput + "T00:00:00");
+            pessoas.push({
+                nome: nome,
+                dia: dataObjeto.getDate(),
+                mes: dataObjeto.getMonth(), // 0 a 11
+                dataFormatada: `${dataObjeto.getDate()}/${dataObjeto.getMonth() + 1}`
+            });
+
+            // Ordenar por mês e depois por dia
+            pessoas.sort((a, b) => a.mes - b.mes || a.dia - b.dia);
+
+            atualizarInterface();
+            document.getElementById('nome').value = "";
+            document.getElementById('data').value = "";
+        }
+
+        function atualizarInterface() {
+            const container = document.getElementById('listaVisual');
+            const btnPdf = document.getElementById('btnPdf');
+            container.innerHTML = "";
+            
+            if (pessoas.length > 0) btnPdf.style.display = "block";
+
+            let mesAtual = -1;
+
+            pessoas.forEach(p => {
+                if (p.mes !== mesAtual) {
+                    mesAtual = p.mes;
+                    const h = document.createElement('div');
+                    h.className = 'mes-header';
+                    h.innerText = meses[mesAtual];
+                    container.appendChild(h);
+                }
+                const item = document.createElement('div');
+                item.innerText = `${p.dia.toString().padStart(2, '0')} - ${p.nome}`;
+                container.appendChild(item);
+            });
+        }
+
+        async function gerarPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            let y = 20;
+
+            doc.setFontSize(18);
+            doc.text("Relatório de Aniversariantes", 10, y);
+            y += 10;
+
+            doc.setFontSize(12);
+            let mesAtual = -1;
+
+            pessoas.forEach(p => {
+                if (y > 280) { doc.addPage(); y = 20; }
+
+                if (p.mes !== mesAtual) {
+                    mesAtual = p.mes;
+                    y += 5;
+                    doc.setFont(undefined, 'bold');
+                    doc.text(meses[mesAtual].toUpperCase(), 10, y);
+                    doc.setFont(undefined, 'normal');
+                    y += 7;
+                }
+
+                doc.text(`${p.dia.toString().padStart(2, '0')} - ${p.nome}`, 15, y);
+                y += 6;
+            });
+
+            doc.save("aniversariantes.pdf");
+        }
+    </script>
+</body>
+</html>
